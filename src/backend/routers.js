@@ -220,10 +220,9 @@ export const updateFormSectionItem = async (req, res) => {
 };
 
 export const getDataItemSection = async (req, res) => {
-  const results = await db.query(
-    `SELECT name FROM inventory WHERE section = $1`,
-    [req.query.section],
-  );
+  const results = await db.query(`SELECT * FROM inventory WHERE section = $1`, [
+    req.query.section,
+  ]);
 
   res.json({
     data: results.rows,
@@ -240,6 +239,7 @@ export const getDataSection = async (req, res) => {
     data: results.rows,
   });
 };
+
 export const postInventory = async (req, res) => {
   try {
     const [
@@ -255,7 +255,6 @@ export const postInventory = async (req, res) => {
       },
     ] = req.body;
 
-    console.log(report_item);
     if (report_item == "rusak") {
       console.log(report_item == "rusak");
       const rusak_item_cek = await db.query(
@@ -271,12 +270,19 @@ export const postInventory = async (req, res) => {
     }
 
     const cek = await db.query(
-      `SELECT name,total FROM inventory WHERE name = $1`,
+      `SELECT name,total,restock_count FROM inventory WHERE name = $1`,
       [name_item],
     );
     if (cek.rowCount == 0) {
+      const restock_count = [
+        {
+          all: parseInt(total_item),
+          count: 1,
+        },
+      ];
+
       const results = await db.query(
-        `INSERT INTO inventory (name, type, reporting, total, satuan, coment,section,brand) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        `INSERT INTO inventory (name, type, reporting, total, satuan, coment,section,brand) VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
         [
           name_item,
           jenis_item,
@@ -289,22 +295,36 @@ export const postInventory = async (req, res) => {
         ],
       );
 
+      await db.query("UPDATE inventory SET restock_count = $1 WHERE id = $2", [
+        JSON.stringify(restock_count),
+        results.rows[0].id,
+      ]);
+
       if (results.rowCount > 0) {
         res.json({
           status: 200,
           message: "berhasil do inventory",
         });
-      } else {
-        console.log("gagal");
       }
     } else {
       const [total_old] = cek.rows;
+      const restock_count = [
+        {
+          all: parseInt(cek.rows[0].total) + parseInt(total_item),
+          count: (parseInt(cek.rows[0]?.restock_count[0]?.count) ?? 0) + 1,
+        },
+      ];
+
       let total_new = parseInt(total_old.total) + parseInt(total_item);
       const results = await db.query(
-        `UPDATE inventory SET total = $1 WHERE name = $2`,
+        `UPDATE inventory SET total = $1 WHERE name = $2 RETURNING id`,
         [total_new, name_item],
       );
-
+      await db.query("UPDATE inventory SET restock_count = $1 WHERE id = $2", [
+        JSON.stringify(restock_count),
+        results.rows[0].id,
+      ]);
+      console.log(restock_count[0].count);
       if (results.rowCount > 0) {
         res.json({
           status: 201,
@@ -313,6 +333,7 @@ export const postInventory = async (req, res) => {
       }
     }
   } catch (error) {
+    console.log(error);
     res.json({
       status: 500,
     });
@@ -323,6 +344,13 @@ export const postInventory = async (req, res) => {
 
 export const getStoks = async (req, res) => {
   try {
+    if (req.query.avarage_section) {
+      const results = await db.query(
+        "SELECT name,total, restock_count FROM inventory WHERE section = $1",
+        [req.query.avarage_section],
+      );
+      return res.json({ data: results.rows });
+    }
     let query_string = "";
     let query_query = [];
     if (req.query.id_stocks) {
