@@ -4,6 +4,7 @@ import db from "./database-2.js";
 import path from "path";
 import { put, del } from "@vercel/blob";
 import crypto from "crypto";
+import sharp from "sharp";
 
 // users
 
@@ -413,19 +414,52 @@ export const deleteStocks = async (req, res) => {
 
 // reporting
 
+// sharp
+
+const compressImage = async (buffer) => {
+  const target = 300 * 1024;
+  let quality = 80;
+  let width = 1600;
+
+  let result;
+
+  while (true) {
+    result = await sharp(buffer)
+      .rotate()
+      .resize({
+        width,
+        withoutEnlargement: true,
+      })
+      .webp({ quality })
+      .toBuffer();
+
+    if (result.length <= target) {
+      return result;
+    }
+
+    if (quality > 30) {
+      quality -= 10;
+    } else if (width > 400) {
+      width -= 200;
+      quality = 70;
+    } else {
+      return result;
+    }
+  }
+};
+
 export const postReport = async (req, res) => {
   try {
     const { reporter, type, posisi, date, description } = req.body;
     let image = "";
-
+    const compressed = await compressImage(req.file.buffer);
     if (req.file != "") {
-      const ext = path.extname(req.file.originalname);
       const blob = await put(
-        `reports/${crypto.randomUUID()}${ext}`,
-        req.file.buffer,
+        `reports/${crypto.randomUUID()}.webp`,
+        compressed,
         {
           access: "public",
-          contentType: req.file.mimetype,
+          contentType: "image/webp",
           storeId: process.env.BLOB_URL_STORE_ID,
         },
       );
