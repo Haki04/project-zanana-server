@@ -923,3 +923,68 @@ export const updateRoomItems = async (req, res) => {
     console.log(error);
   }
 };
+
+export const postRegistration = async (req, res) => {
+  try {
+    const { name, phone_number, email } = req.body;
+    const date = `${new Date().getDate()}-${new Date().getMonth()}-${new Date().getFullYear()}`;
+
+    if (req.query.params) {
+      const results = await db.query(
+        "UPDATE registration SET name = $1, phone_number = $2, email = $3 WHERE id = $4",
+        [name, phone_number, email, req.query.params],
+      );
+      return results.rowCount > 0
+        ? res.json({ status: 200, message: "berhasil" })
+        : res.json({ status: 404, message: "gagal" });
+    }
+    const results = await db.query(
+      "INSERT INTO registration (name, phone_number, email, creat_at) VALUES ($1, $2, $3, $4)",
+      [name, phone_number, email, date],
+    );
+
+    if (results.rowCount > 0) {
+      return res.json({ status: 200, message: "berhasil" });
+    } else {
+      return res.json({ status: 404, message: "gagal" });
+    }
+  } catch (error) {
+    console.log(error);
+  }
+};
+
+export const getRegistration = async (req, res) => {
+  try {
+    if (req.query.id) {
+      const results = await db.query("SELECT * FROM registration WHERE id=$1", [
+        req.query.id,
+      ]);
+      return res.json({ data: results.rows });
+    }
+    const results = await db.query(
+      "SELECT * FROM registration ORDER BY id ASC",
+    );
+
+    return res.json({ data: results.rows });
+  } catch (error) {
+    console.log(error);
+  }
+};
+
+export const stampelGuest = async (req, res) => {
+  try {
+    const results = await db.query(
+      "UPDATE registration SET stampel_count = stampel_count + 1 WHERE stampel_count < 10 AND id = $1 RETURNING name",
+      [req.query.id],
+    );
+    if (!results.rows[0]?.name)
+      return res.json({ status: 400, message: "melebihi batas stampel" });
+    if (results.rowCount > 0) {
+      return res.json({ status: 201, name: results.rows[0].name });
+    } else {
+      return res.json({ status: 404, name: results.rows[0].name });
+    }
+  } catch (error) {
+    console.log(error);
+  }
+};
