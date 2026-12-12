@@ -926,21 +926,28 @@ export const updateRoomItems = async (req, res) => {
 
 export const postRegistration = async (req, res) => {
   try {
-    const { name, phone_number, email } = req.body;
-    const date = `${new Date().getDate()}-${new Date().getMonth()}-${new Date().getFullYear()}`;
+    const { name, phone_number, email, address } = req.body;
+    const date = `${new Date().getDate()}-${new Date().getMonth() + 1}-${new Date().getFullYear()}`;
 
     if (req.query.params) {
       const results = await db.query(
-        "UPDATE registration SET name = $1, phone_number = $2, email = $3 WHERE id = $4",
-        [name, phone_number, email, req.query.params],
+        "UPDATE registration SET name = $1, phone_number = $2, email = $3, address = $4 WHERE id = $5",
+        [name, phone_number, email, address, req.query.params],
       );
       return results.rowCount > 0
         ? res.json({ status: 200, message: "berhasil" })
         : res.json({ status: 404, message: "gagal" });
     }
     const results = await db.query(
-      "INSERT INTO registration (name, phone_number, email, creat_at) VALUES ($1, $2, $3, $4)",
-      [name, phone_number, email, date],
+      "INSERT INTO registration (name, phone_number, email, creat_at, address, status_member) VALUES ($1, $2, $3, $4, $5, $6)",
+      [
+        name,
+        phone_number,
+        email,
+        date,
+        address,
+        JSON.stringify({ status: "new", count: 0 }),
+      ],
     );
 
     if (results.rowCount > 0) {
@@ -955,6 +962,37 @@ export const postRegistration = async (req, res) => {
 
 export const getRegistration = async (req, res) => {
   try {
+    /*if (req.query.filter_params) {
+      let params;
+      switch (req.query.filter_params) {
+        case "l":
+          params = "SELECT * FROM registration ORDER BY id ASC";
+          break;
+        case "o":
+          params = "SELECT * FROM registration ORDER BY id DESC";
+          break;
+        case "m":
+          params = "SELECT * FROM registration WHERE stampel_count >= 5";
+          break;
+        case "ll":
+          params = "SELECT * FROM registration WHERE stampel_count <= 5";
+          break;
+        case "clm":
+          params = "SELECT * FROM registration WHERE status_member = 'claimed'";
+          break;
+        case "a":
+          params = "SELECT * FROM registration WHERE status_member = 'active'";
+          break;
+        default:
+      }
+      const results = await db.query(params);
+      if (results.rowCount > 0) {
+        return res.json({ status: 200, data: results.rows });
+      } else {
+        return res.json({ status: 404, message: "data tidak ditemukan" });
+      }
+    }*/
+
     if (req.query.id) {
       const results = await db.query("SELECT * FROM registration WHERE id=$1", [
         req.query.id,
@@ -971,10 +1009,22 @@ export const getRegistration = async (req, res) => {
   }
 };
 
-export const stampelGuest = async (req, res) => {
+export const actionRegistration = async (req, res) => {
   try {
+    if (req.query.params == "c") {
+      const results = await db.query(
+        "UPDATE registration SET status_member = jsonb_set(jsonb_set(status_member, '{status}', to_jsonb('claimed'::TEXT)),'{count}',to_jsonb((COALESCE((status_member ->> 'count')::INTEGER, 0) + 1)::TEXT)), stampel_count = 0 WHERE id = $1 AND status_member ->> 'status' != 'claimed' RETURNING name",
+        [req.query.id],
+      );
+      if (results.rowCount > 0) {
+        return res.json({ status: 201, name: results.rows[0].name });
+      } else {
+        return res.json({ status: 404, name: results.rows[0].name });
+      }
+    }
+
     const results = await db.query(
-      "UPDATE registration SET stampel_count = stampel_count + 1 WHERE stampel_count < 10 AND id = $1 RETURNING name",
+      "UPDATE registration SET status_member = jsonb_set(status_member, '{status}', to_jsonb(CASE WHEN stampel_count = 0 THEN 'active' ELSE status_member ->> 'status' END)), stampel_count = stampel_count + 1 WHERE stampel_count < 10 AND id = $1 RETURNING name",
       [req.query.id],
     );
     if (!results.rows[0]?.name)

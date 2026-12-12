@@ -35,7 +35,7 @@ import {
   deleteStocks,
   postRegistration,
   getRegistration,
-  stampelGuest,
+  actionRegistration,
 } from "./src/backend/routers.js";
 import cors from "cors";
 const app = express();
@@ -63,7 +63,7 @@ app.get("/api/purchases", getPurchasesItem);
 app.get("/api/purchases/delete", deleteItemPurchases);
 app.get("/api/rooms", getRoomItems);
 app.get("/api/registration", getRegistration);
-app.get("/api/registration/stampel", stampelGuest);
+app.get("/api/registration/action", actionRegistration);
 
 //post
 app.post("/api/users", getUser);
@@ -85,9 +85,5 @@ app.post("/api/purchases", postPurchasesItems);
 app.post("/api/rooms", postRoomItems);
 app.post("/api/rooms/item", updateRoomItems);
 app.post("/api/registration", postRegistration);
-
-app.listen(3000, () => {
-  console.log("server berjalan in port 3000");
-});
 
 export default app;
