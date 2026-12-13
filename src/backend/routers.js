@@ -946,7 +946,11 @@ export const postRegistration = async (req, res) => {
         email,
         date,
         address,
-        JSON.stringify({ status: "new", count: 0 }),
+        JSON.stringify({
+          status: "new",
+          count: 0,
+          code: `${name.slice(0, 4).toUpperCase()}${new Date().getSeconds()}${new Date().getMilliseconds()}`,
+        }),
       ],
     );
 
@@ -962,46 +966,13 @@ export const postRegistration = async (req, res) => {
 
 export const getRegistration = async (req, res) => {
   try {
-    /*if (req.query.filter_params) {
-      let params;
-      switch (req.query.filter_params) {
-        case "l":
-          params = "SELECT * FROM registration ORDER BY id ASC";
-          break;
-        case "o":
-          params = "SELECT * FROM registration ORDER BY id DESC";
-          break;
-        case "m":
-          params = "SELECT * FROM registration WHERE stampel_count >= 5";
-          break;
-        case "ll":
-          params = "SELECT * FROM registration WHERE stampel_count <= 5";
-          break;
-        case "clm":
-          params = "SELECT * FROM registration WHERE status_member = 'claimed'";
-          break;
-        case "a":
-          params = "SELECT * FROM registration WHERE status_member = 'active'";
-          break;
-        default:
-      }
-      const results = await db.query(params);
-      if (results.rowCount > 0) {
-        return res.json({ status: 200, data: results.rows });
-      } else {
-        return res.json({ status: 404, message: "data tidak ditemukan" });
-      }
-    }*/
-
     if (req.query.id) {
       const results = await db.query("SELECT * FROM registration WHERE id=$1", [
         req.query.id,
       ]);
       return res.json({ data: results.rows });
     }
-    const results = await db.query(
-      "SELECT * FROM registration ORDER BY id ASC",
-    );
+    const results = await db.query("SELECT * FROM registration");
 
     return res.json({ data: results.rows });
   } catch (error) {
@@ -1033,6 +1004,22 @@ export const actionRegistration = async (req, res) => {
       return res.json({ status: 201, name: results.rows[0].name });
     } else {
       return res.json({ status: 404, name: results.rows[0].name });
+    }
+  } catch (error) {
+    console.log(error);
+  }
+};
+
+export const deleteResgistration = async (req, res) => {
+  try {
+    const results = await db.query("DELETE FROM registration WHERE id = $1", [
+      req.query.id,
+    ]);
+
+    if (results.rowCount > 0) {
+      return res.json({ status: 200, message: "berhasil" });
+    } else {
+      return res.json({ status: 404, message: "gagal" });
     }
   } catch (error) {
     console.log(error);

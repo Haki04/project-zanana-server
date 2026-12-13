@@ -36,6 +36,7 @@ import {
   postRegistration,
   getRegistration,
   actionRegistration,
+  deleteResgistration,
 } from "./src/backend/routers.js";
 import cors from "cors";
 const app = express();
@@ -64,6 +65,7 @@ app.get("/api/purchases/delete", deleteItemPurchases);
 app.get("/api/rooms", getRoomItems);
 app.get("/api/registration", getRegistration);
 app.get("/api/registration/action", actionRegistration);
+app.get("/api/registration/delete", deleteResgistration);
 
 //post
 app.post("/api/users", getUser);
