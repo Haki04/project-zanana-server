@@ -347,7 +347,7 @@ export const getStoks = async (req, res) => {
   try {
     if (req.query.avarage_section) {
       const results = await db.query(
-        "SELECT name,total, restock_count FROM inventory WHERE section = $1",
+        "SELECT name,total, restock_count,satuan FROM inventory WHERE section = $1",
         [req.query.avarage_section],
       );
       return res.json({ data: results.rows });
@@ -414,7 +414,7 @@ export const deleteStocks = async (req, res) => {
 
 // reporting
 
-// sharp
+// sharp compress image
 
 const compressImage = async (buffer) => {
   const target = 300 * 1024;
@@ -498,49 +498,17 @@ export const postReport = async (req, res) => {
 
 export const getReports = async (req, res) => {
   try {
-    if (!req.query.args) {
-      let results;
-      let query_string = !req.query.id
-        ? "SELECT * FROM reporting"
-        : "SELECT * FROM reporting WHERE id = $1";
-      !req.query.id
-        ? (results = await db.query(query_string))
-        : (results = await db.query(query_string, [req.query.id]));
-      res.json({
-        status: 200,
-        data: results.rows,
-      });
-    } else {
-      let query_string = "";
-      let query_params;
-      switch (req.query.args) {
-        case "all":
-          query_string = "SELECT * FROM reporting";
-          break;
-        case "new-est":
-          query_string = "SELECT * FROM reporting ORDER BY date DESC";
-          break;
-        case "old-est":
-          query_string = "SELECT * FROM reporting ORDER BY date ASC";
-          break;
-        case "lapor":
-          query_string = "SElECT * FROM reporting WHERE status = $1";
-          break;
-        case "proses":
-          query_string = "SElECT * FROM reporting WHERE status = $1";
-          break;
-        case "selesai":
-          query_string = "SElECT * FROM reporting WHERE status = $1";
-          break;
-      }
-      const results = await db.query(query_string, [req?.query.args]);
-
-      if (results.rowCount > 0) {
-        res.json({
-          data: results.rows,
-        });
-      }
-    }
+    let results;
+    let query_string = !req.query.id
+      ? "SELECT * FROM reporting"
+      : "SELECT * FROM reporting WHERE id = $1";
+    !req.query.id
+      ? (results = await db.query(query_string))
+      : (results = await db.query(query_string, [req.query.id]));
+    res.json({
+      status: 200,
+      data: results.rows,
+    });
   } catch (error) {
     console.log(error);
   }
